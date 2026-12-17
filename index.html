@@ -133,8 +133,8 @@
         <button type="button" id="eye" aria-label="Show password" title="Show password"></button>
       </div>
       <div id="claimRow" hidden>
-        <input id="claim" type="text" placeholder="One-time owner code" autocomplete="off" style="width:100%">
-        <p class="hint" style="margin:6px 0 0">First time only: enter the owner code to link this account as the admin.</p>
+        <input id="claim" type="text" placeholder="Owner code (first time only)" autocomplete="off" style="width:100%">
+        <p class="hint" style="margin:6px 0 0">Put your password above and the 8-character owner code here. You only need the code once.</p>
       </div>
       <p class="err" id="loginErr"></p>
       <button class="primary" type="submit" id="loginBtn">Sign in</button>
@@ -225,6 +225,10 @@ function showLogin(app, msg, needClaim) {
   $('loginAppName').textContent = app.name;
   $('loginErr').textContent = msg || '';
   $('claimRow').hidden = !needClaim;
+  $('password').placeholder = app.name + ' password';
+  if (!needClaim && !DEMO) client(app).rpc('app_admin_claimed').then(({ data, error }) => {
+    if (!error && data === false && loginApp === app) $('claimRow').hidden = false;
+  });
 }
 
 $('loginForm').onsubmit = async (e) => {

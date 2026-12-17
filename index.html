@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Webapp Lighthouse</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lighthouse">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#4F46E5">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8; --surface-1: #ffffff; --line: #e6e7eb;
+    --text-primary: #191919; --text-secondary: #666666;
+    --accent: #4F46E5; --series-1: #257de0;
+    --good: #0a7d24; --good-bg: #e3f6e7; --warn: #9a6400; --warn-bg: #fdf1d8; --idle: #6b6b6b; --idle-bg: #eeeeef;
+    --bad: #b42323;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111214; --surface-1: #191919; --line: #2b2c30;
+      --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --accent: #8b85ff; --series-1: #338ced;
+      --good: #57d36f; --good-bg: #13301a; --warn: #f2b84a; --warn-bg: #3a2c0c; --idle: #a5a5a5; --idle-bg: #26272a;
+      --bad: #ff7b7b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  header h1 { font-size: 20px; margin: 0; flex: 1; letter-spacing: -.01em; }
+  header h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+  @media (max-width: 600px) { header h1 { flex-basis: 100%; } }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab { border: 1px solid var(--line); background: var(--surface-1); color: var(--text-primary); padding: 7px 14px;
+    border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+  .tab[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tab .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .6; }
+  button.ghost { background: none; border: 1px solid var(--line); color: var(--text-secondary); border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .tile .label { font-size: 13px; color: var(--text-secondary); }
+  .tile .num { font-size: 30px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .sub { font-size: 12px; color: var(--text-secondary); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  h2 { font-size: 15px; margin: 0 0 2px; }
+  .hint { font-size: 12px; color: var(--text-secondary); margin: 0 0 10px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: 170px; overflow: visible; }
+  .chart .axis { fill: var(--text-secondary); font-size: 10px; }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .bar { fill: var(--series-1); }
+  .chart .hit { fill: transparent; cursor: default; }
+  .chart .hit:hover + .bar, .chart g:hover .bar { opacity: .75; }
+  .tip { position: absolute; pointer-events: none; background: var(--text-primary); color: var(--surface-1); font-size: 12px;
+    padding: 6px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); display: none; z-index: 2; }
+  .appcard { display: grid; grid-template-columns: minmax(260px, 1fr) 1.4fr; gap: 20px; margin-bottom: 12px; cursor: pointer; }
+  .appcard[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  @media (max-width: 760px) { .appcard { grid-template-columns: 1fr; } }
+  .apphead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .appicon { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: var(--accent); flex: none; }
+  .apphead h2 { font-size: 18px; margin: 0; }
+  .apphead a { font-size: 12px; color: var(--text-secondary); text-decoration: none; }
+  .apphead a:hover { text-decoration: underline; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
+  .kpi .label { font-size: 12px; color: var(--text-secondary); }
+  .kpi .num { font-size: 24px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kpi .sub { font-size: 11px; color: var(--text-secondary); }
+  .side { border-left: 1px solid var(--line); padding-left: 20px; min-width: 0; }
+  @media (max-width: 760px) { .side { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 14px; } }
+  .sidehead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .sidehead h3 { font-size: 14px; margin: 0; flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { background: none; border: 0; padding: 4px 10px; font: inherit; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); }
+  .appmsg { color: var(--text-secondary); font-size: 14px; padding: 20px 0; }
+  .who small { display: block; color: var(--text-secondary); font-weight: 400; font-size: 12px; }
+  .tablebar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .tablebar h2 { flex: 1; }
+  input[type=search], input[type=email], input[type=password], input[type=text] {
+    font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text-primary); }
+  .filters { display: flex; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: none; color: var(--text-secondary); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+  .chip[aria-pressed="true"] { color: var(--text-primary); border-color: var(--text-primary); }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-weight: 500; font-size: 12px; color: var(--text-secondary); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; cursor: pointer; user-select: none; }
+  td { padding: 10px; border-bottom: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.email { font-weight: 500; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  td.num, th.num { text-align: right; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; }
+  .badge.good { color: var(--good); background: var(--good-bg); }
+  .badge.warn { color: var(--warn); background: var(--warn-bg); }
+  .badge.idle { color: var(--idle); background: var(--idle-bg); }
+  .muted { color: var(--text-secondary); }
+  .empty { text-align: center; padding: 28px 10px; color: var(--text-secondary); }
+  /* Sign in */
+  .login { max-width: 380px; margin: 8vh auto 0; }
+  .login h1 { font-size: 22px; margin: 0 0 4px; }
+  .login form { display: grid; gap: 10px; margin-top: 16px; }
+  .pw { position: relative; }
+  .pw input { width: 100%; padding-right: 44px; }
+  .pw button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: none; border: 0; padding: 8px; cursor: pointer; color: var(--text-secondary); display: flex; }
+  .primary { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 11px; font: inherit; font-weight: 600; cursor: pointer; }
+  .err { color: var(--bad); font-size: 13px; min-height: 18px; margin: 0; }
+  .lock { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--text-secondary); margin-top: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Sign in -->
+  <section id="loginView" class="login card" hidden>
+    <h1><img src="icon-192.png" alt="" style="width:28px;height:28px;border-radius:7px;vertical-align:-6px;margin-right:6px">Webapp Lighthouse</h1>
+    <p class="hint" style="margin:0">Owner-only tracker for your web apps. Sign in with your <b id="loginAppName">MindVault</b> account.</p>
+    <form id="loginForm">
+      <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+      <div class="pw">
+        <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+        <button type="button" id="eye" aria-label="Show password" title="Show password"></button>
+      </div>
+      <div id="claimRow" hidden>
+        <input id="claim" type="text" placeholder="One-time owner code" autocomplete="off" style="width:100%">
+        <p class="hint" style="margin:6px 0 0">First time only: enter the owner code to link this account as the admin.</p>
+      </div>
+      <p class="err" id="loginErr"></p>
+      <button class="primary" type="submit" id="loginBtn">Sign in</button>
+    </form>
+    <div class="lock">🔒 Data is checked on the server. Other accounts see nothing.</div>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="dashView" hidden>
+    <header>
+      <h1><img src="icon-192.png" alt="" style="width:28px;height:28px;border-radius:7px;vertical-align:-6px;margin-right:6px">Webapp Lighthouse <small id="updated">Watching your web apps</small></h1>
+      <button class="ghost" id="refresh">Refresh</button>
+      <button class="ghost" id="signout">Sign out</button>
+    </header>
+
+    <div id="appList"></div>
+
+    <div class="card" id="usersCard">
+      <div class="tablebar">
+        <h2><span id="usersApp"></span> users <span class="muted" id="userCount"></span></h2>
+        <div class="filters" id="filters">
+          <button class="chip" data-f="all" aria-pressed="true">All</button>
+          <button class="chip" data-f="today" aria-pressed="false">Today</button>
+          <button class="chip" data-f="week" aria-pressed="false">This week</button>
+          <button class="chip" data-f="idle" aria-pressed="false">Inactive</button>
+        </div>
+        <input type="search" id="q" placeholder="Search name or email">
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th data-s="email">User</th>
+            <th data-s="status">Status</th>
+            <th data-s="last_active">Last active</th>
+            <th data-s="active_days_30" class="num">Active days (30d)</th>
+            <th data-s="items" class="num">Items</th>
+            <th data-s="device">Device</th>
+            <th data-s="push">Alarms</th>
+            <th data-s="joined">Joined</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ---------------------------------------------------------------
+   Add future web apps here. Each app needs the admin SQL
+   (admin_app_stats, is_app_admin, claim_app_admin) in its Supabase.
+   Only the PUBLISHABLE key goes here, never a service/secret key.
+---------------------------------------------------------------- */
+const APPS = [
+  { id: 'mindvault', name: 'MindVault', url: 'https://maanndoza-png.github.io/mindvault/', icon: 'https://maanndoza-png.github.io/mindvault/icon.png',
+    supabaseUrl: 'https://ruzjwnacqewwupohlhmq.supabase.co',
+    supabaseKey: 'sb_publishable_rPW5sFIsVbE5cbed4PGh2g_H9tvB_LD' },
+];
+
+const DEMO = new URLSearchParams(location.search).has('demo'); // sample data for previews only
+const $ = (id) => document.getElementById(id);
+const clients = {}, stats = {}, chartMode = {};
+let selected = APPS[0].id, loginApp = APPS[0], filter = 'all', sortKey = 'last_active', sortDir = -1;
+
+function client(app) {
+  if (!clients[app.id]) clients[app.id] = supabase.createClient(app.supabaseUrl, app.supabaseKey, {
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'lighthouse-' + app.id }
+  });
+  return clients[app.id];
+}
+
+/* ---------- password eye ---------- */
+const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
+$('eye').innerHTML = EYE;
+$('eye').onclick = () => {
+  const show = $('password').type === 'password';
+  $('password').type = show ? 'text' : 'password';
+  $('eye').innerHTML = show ? EYE_OFF : EYE;
+  $('eye').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  $('eye').title = $('eye').getAttribute('aria-label');
+};
+
+/* ---------- auth flow (one sign-in per app, since each app has its own Supabase) ---------- */
+function showLogin(app, msg, needClaim) {
+  loginApp = app;
+  $('dashView').hidden = true; $('loginView').hidden = false;
+  $('loginAppName').textContent = app.name;
+  $('loginErr').textContent = msg || '';
+  $('claimRow').hidden = !needClaim;
+}
+
+$('loginForm').onsubmit = async (e) => {
+  e.preventDefault();
+  $('loginErr').textContent = ''; $('loginBtn').disabled = true; $('loginBtn').textContent = 'Checking…';
+  try {
+    const sb = client(loginApp);
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) {
+      const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+      if (error) throw error;
+    }
+    if (!$('claimRow').hidden && $('claim').value.trim()) {
+      const { error } = await sb.rpc('claim_app_admin', { code: $('claim').value.trim().toUpperCase() });
+      if (error) throw new Error(error.message === 'wrong code' ? 'That owner code is not right.' : error.message);
+    }
+    $('password').value = '';
+    const r = await loadApp(loginApp);
+    if (r === 'not-admin') return showLogin(loginApp, 'This account is not the owner of ' + loginApp.name + '.', true);
+    showDash();
+  } catch (err) {
+    $('loginErr').textContent = err.message || 'Sign-in failed';
+  } finally {
+    $('loginBtn').disabled = false; $('loginBtn').textContent = 'Sign in';
+  }
+};
+
+$('signout').onclick = async () => {
+  for (const a of APPS) { try { await client(a).auth.signOut(); } catch {} delete stats[a.id]; }
+  showLogin(APPS[0]);
+};
+$('refresh').onclick = () => start();
+
+// returns 'ok' | 'signed-out' | 'not-admin' | 'error'
+async function loadApp(app) {
+  if (DEMO) { stats[app.id] = demoStats(app); return 'ok'; }
+  const sb = client(app);
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { stats[app.id] = { _state: 'signed-out' }; return 'signed-out'; }
+  const { data: ok, error: e1 } = await sb.rpc('is_app_admin');
+  if (e1) { stats[app.id] = { _state: 'error', _msg: e1.message }; return 'error'; }
+  if (!ok) { stats[app.id] = { _state: 'not-admin' }; return 'not-admin'; }
+  const { data: st, error } = await sb.rpc('admin_app_stats');
+  if (error) { stats[app.id] = { _state: 'error', _msg: error.message }; return 'error'; }
+  stats[app.id] = st; return 'ok';
+}
+
+async function start() {
+  $('updated').textContent = 'Loading…';
+  const results = await Promise.all(APPS.map(loadApp));
+  if (!results.includes('ok')) {
+    const i = results.findIndex(r => r === 'not-admin');
+    return i >= 0 ? showLogin(APPS[i], '', true) : showLogin(APPS[0]);
+  }
+  showDash();
+}
+
+function showDash() {
+  $('loginView').hidden = true; $('dashView').hidden = false;
+  if (!stats[selected] || stats[selected]._state) selected = (APPS.find(a => stats[a.id] && !stats[a.id]._state) || APPS[0]).id;
+  $('updated').textContent = `Watching ${APPS.length} web app${APPS.length > 1 ? 's' : ''} · updated ` +
+    new Date().toLocaleString('en-PH', { ...tz, hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' });
+  render();
+}
+
+/* ---------- helpers ---------- */
+const fmt = (n) => Number(n || 0).toLocaleString();
+const pct = (a, b) => b ? Math.round(a / b * 100) + '% of users' : '&nbsp;';
+const tz = { timeZone: 'Asia/Manila' };
+function ago(ts) {
+  if (!ts) return '<span class="muted">Never</span>';
+  const m = Math.round((Date.now() - new Date(ts)) / 60000);
+  if (m < 2) return 'Just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60); if (h < 24) return h + ' h ago';
+  const d = Math.round(h / 24); if (d < 31) return d + (d === 1 ? ' day ago' : ' days ago');
+  return new Date(ts).toLocaleDateString('en-PH', { ...tz, month: 'short', day: 'numeric', year: 'numeric' });
+}
+function status(u) {
+  if (!u.last_active) return { k: 3, html: '<span class="badge idle">○ Never used</span>' };
+  const h = (Date.now() - new Date(u.last_active)) / 3600000;
+  const todayStr = new Date().toLocaleDateString('en-CA', tz);
+  if (new Date(u.last_active).toLocaleDateString('en-CA', tz) === todayStr) return { k: 0, html: '<span class="badge good">● Active today</span>' };
+  if (h < 24 * 7) return { k: 1, html: '<span class="badge warn">● This week</span>' };
+  return { k: 2, html: '<span class="badge idle">○ Inactive</span>' };
+}
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- render ---------- */
+function render() {
+  $('appList').innerHTML = APPS.map(appCard).join('');
+  APPS.forEach(app => {
+    const st = stats[app.id], card = document.querySelector(`.appcard[data-id="${app.id}"]`);
+    card.onclick = (e) => {
+      if (e.target.closest('a,button')) return;
+      if (st && !st._state) { selected = app.id; render(); }
+    };
+    card.querySelectorAll('.seg button').forEach(b => b.onclick = () => { chartMode[app.id] = b.dataset.m; render(); });
+    const signin = card.querySelector('[data-signin]'); if (signin) signin.onclick = () => showLogin(app, '', st?._state === 'not-admin');
+    if (st && !st._state) {
+      const m = chartMode[app.id] || 'active';
+      barChart(card.querySelector('.chart'), st.daily, m, m === 'active' ? 'active' : 'new sign-ups');
+    }
+  });
+  const st = stats[selected];
+  $('usersCard').hidden = !st || !!st._state;
+  if (st && !st._state) { $('usersApp').textContent = APPS.find(a => a.id === selected).name; renderRows(); }
+}
+
+function appCard(app) {
+  const st = stats[app.id];
+  const head = `<div class="apphead"><img class="appicon" src="${esc(app.icon || '')}" alt="" onerror="this.style.visibility='hidden'">
+    <div><h2>${esc(app.name)}</h2><a href="${esc(app.url)}" target="_blank" rel="noopener">${esc(app.url.replace(/^https?:\/\//, ''))} ↗</a></div></div>`;
+  if (!st || st._state) {
+    const msg = !st ? 'Loading…' : st._state === 'signed-out' ? 'Sign in to this app to see its numbers.'
+      : st._state === 'not-admin' ? 'This account is not the owner yet.' : 'Could not load: ' + esc(st._msg);
+    return `<div class="card appcard" data-id="${app.id}"><div>${head}<div class="appmsg">${msg}</div>
+      ${st && st._state !== 'error' ? '<button class="primary" data-signin style="padding:8px 16px">Sign in</button>' : ''}</div><div></div></div>`;
+  }
+  const m = chartMode[app.id] || 'active';
+  const k = (label, num, sub) => `<div class="kpi"><div class="label">${label}</div><div class="num">${num}</div><div class="sub">${sub}</div></div>`;
+  return `<div class="card appcard" data-id="${app.id}" aria-current="${app.id === selected}">
+    <div>${head}<div class="kpis">
+      ${k('Users', fmt(st.total_users), `${fmt(st.confirmed_users)} confirmed`)}
+      ${k('Today', fmt(st.dau), pct(st.dau, st.total_users))}
+      ${k('This week', fmt(st.wau), pct(st.wau, st.total_users))}
+      ${k('This month', fmt(st.mau), pct(st.mau, st.total_users))}
+      ${k('New (7 days)', fmt(st.new_7d), 'sign-ups')}
+      ${k('Items saved', fmt(st.total_items), `${fmt(st.push_users)} with alarms`)}
+    </div></div>
+    <div class="side"><div class="sidehead"><h3>${m === 'active' ? 'Active users per day' : 'New sign-ups per day'}</h3>
+      <div class="seg"><button data-m="active" aria-pressed="${m === 'active'}">Active</button><button data-m="signups" aria-pressed="${m === 'signups'}">Sign-ups</button></div></div>
+      <p class="hint">Last 30 days, Manila time</p><div class="chart"></div></div>
+  </div>`;
+}
+
+function barChart(el, daily, key, noun) {
+  const W = 520, H = 170, L = 26, B = 20, T = 6;
+  const max = Math.max(1, ...daily.map(d => d[key]));
+  const step = Math.max(1, Math.ceil(max / 4)), top = step * Math.ceil(max / step);
+  const bw = (W - L) / daily.length, gap = 2;
+  const y = (v) => T + (H - B - T) * (1 - v / top);
+  let g = '';
+  for (let v = 0; v <= top; v += step) g += `<line class="grid" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
+  daily.forEach((d, i) => {
+    const x = L + i * bw, v = d[key], h = Math.max(0, y(0) - y(v));
+    const label = new Date(d.day + 'T00:00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+    const r = Math.min(4, h, (bw - gap) / 2);
+    const path = h > 0 ? `M${x + gap / 2},${y(0)} V${y(v) + r} q0,-${r} ${r},-${r} H${x + bw - gap / 2 - r} q${r},0 ${r},${r} V${y(0)} Z` : '';
+    g += `<g data-tip="${label}: ${v} ${noun}" data-x="${x + bw / 2}" data-y="${y(v)}"><rect class="hit" x="${x}" y="${T}" width="${bw}" height="${H - B - T}"/>${path ? `<path class="bar" d="${path}"/>` : ''}</g>`;
+    if ((i % 7 === 0 && i <= daily.length - 6) || i === daily.length - 1) g += `<text class="axis" x="${x + bw / 2}" y="${H - 5}" text-anchor="middle">${label}</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${noun} per day">${g}</svg><div class="tip"></div>`;
+  const tip = el.querySelector('.tip'), svg = el.querySelector('svg');
+  svg.querySelectorAll('g[data-tip]').forEach(n => {
+    n.onmouseenter = () => {
+      const sx = svg.clientWidth / W, sy = svg.clientHeight / H;
+      tip.textContent = n.dataset.tip; tip.style.display = 'block';
+      tip.style.left = (n.dataset.x * sx) + 'px'; tip.style.top = (n.dataset.y * sy) + 'px';
+    };
+    n.onmouseleave = () => tip.style.display = 'none';
+  });
+}
+
+function renderRows() {
+  const q = $('q').value.trim().toLowerCase();
+  let list = (stats[selected].users || []).map(u => ({ ...u, _st: status(u) }));
+  if (q) list = list.filter(u => ((u.email || '') + ' ' + (u.name || '')).toLowerCase().includes(q));
+  if (filter === 'today') list = list.filter(u => u._st.k === 0);
+  if (filter === 'week') list = list.filter(u => u._st.k <= 1);
+  if (filter === 'idle') list = list.filter(u => u._st.k >= 2);
+  const val = (u) => sortKey === 'status' ? u._st.k : sortKey === 'push' ? (u.push ? 1 : 0)
+    : (sortKey === 'last_active' || sortKey === 'joined') ? (u[sortKey] ? +new Date(u[sortKey]) : 0) : (u[sortKey] ?? '');
+  list.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * sortDir);
+  $('userCount').textContent = `(${list.length})`;
+  $('rows').innerHTML = list.length ? list.map(u => `<tr>
+    <td class="email who" title="${esc(u.email)}">${esc(u.name || u.email)}${u.confirmed ? '' : ' <span class="muted">(unconfirmed)</span>'}${u.name ? `<small>${esc(u.email)}</small>` : ''}</td>
+    <td>${u._st.html}</td>
+    <td>${ago(u.last_active)}</td>
+    <td class="num">${fmt(u.active_days_30)}</td>
+    <td class="num">${fmt(u.items)}</td>
+    <td>${esc(u.device || '–')}</td>
+    <td>${u.push ? 'On' : '<span class="muted">Off</span>'}</td>
+    <td>${new Date(u.joined).toLocaleDateString('en-PH', { ...tz, month: 'short', day: 'numeric', year: 'numeric' })}</td>
+  </tr>`).join('') : `<tr><td colspan="8" class="empty">${stats[selected].users?.length ? 'No users match.' : 'No users yet. Share your app link to get your first sign-ups!'}</td></tr>`;
+}
+
+$('q').oninput = renderRows;
+$('filters').querySelectorAll('.chip').forEach(b => b.onclick = () => {
+  filter = b.dataset.f;
+  $('filters').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b));
+  renderRows();
+});
+document.querySelectorAll('th[data-s]').forEach(th => th.onclick = () => {
+  sortDir = sortKey === th.dataset.s ? -sortDir : -1; sortKey = th.dataset.s; renderRows();
+});
+
+/* ---------- sample data (only with ?demo in the URL) ---------- */
+function demoStats(app) {
+  const names = ['ana.reyes', 'jcruz', 'bea.santos', 'mark.lim', 'kat.dizon', 'paolo.g', 'liza.m', 'rj.tan', 'nina.co', 'joy.vill', 'carlo.d', 'trish.a'];
+  const now = Date.now(), H = 3600e3;
+  const lastH = [0.2, 1, 3, 5, 9, 20, 30, 50, 80, 140, 300, 900];
+  const users = names.map((n, i) => ({
+    email: n + '@example.com', name: ['Ana Reyes','Jun Cruz','Bea Santos','Mark Lim','Kat Dizon',null,'Liza M.',null,'Nina Co',null,null,null][i], confirmed: i !== 11, joined: new Date(now - (25 - i * 2) * 24 * H).toISOString(),
+    last_active: i === 11 ? null : new Date(now - lastH[i] * H).toISOString(), items: [64, 41, 37, 22, 30, 12, 9, 15, 4, 6, 2, 0][i],
+    active_days_30: [24, 19, 17, 12, 14, 8, 6, 7, 3, 2, 1, 0][i], push: i < 7, device: ['iOS', 'Android', 'iOS', 'Desktop', 'Android', 'iOS', 'Android', 'iOS', 'Desktop', 'Android', 'iOS', null][i]
+  }));
+  const daily = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(now - (29 - i) * 24 * H);
+    return { day: d.toLocaleDateString('en-CA', tz), active: Math.max(1, Math.round(3 + i * 0.22 + Math.sin(i / 1.6) * 1.6)), signups: [0, 1, 0, 0, 2, 0, 1][i % 7] };
+  });
+  return { generated_at: new Date().toISOString(), total_users: 12, confirmed_users: 11, new_7d: 3, dau: 5, wau: 9, mau: 11, total_items: 242, push_users: 7, daily, users };
+}
+
+start();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

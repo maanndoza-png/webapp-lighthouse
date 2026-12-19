@@ -192,7 +192,13 @@ const APPS = [
   { id: 'mindvault', name: 'MindVault', url: 'https://maanndoza-png.github.io/mindvault/', icon: 'https://maanndoza-png.github.io/mindvault/icon.png',
     supabaseUrl: 'https://ruzjwnacqewwupohlhmq.supabase.co',
     supabaseKey: 'sb_publishable_rPW5sFIsVbE5cbed4PGh2g_H9tvB_LD' },
+  // AI Matchmaker lives inside the MindVault Supabase project with its own am_ functions,
+  // so it reuses MindVault's URL/key and sets rpcPrefix.
+  { id: 'ai-matchmaker', name: 'AI Matchmaker', url: '', icon: '',
+    supabaseUrl: 'https://ruzjwnacqewwupohlhmq.supabase.co',
+    supabaseKey: 'sb_publishable_rPW5sFIsVbE5cbed4PGh2g_H9tvB_LD', rpcPrefix: 'am_' },
 ];
+const rpcName = (app, fn) => (app.rpcPrefix || '') + fn;
 
 const DEMO = new URLSearchParams(location.search).has('demo'); // sample data for previews only
 const $ = (id) => document.getElementById(id);
@@ -226,7 +232,7 @@ function showLogin(app, msg, needClaim) {
   $('loginErr').textContent = msg || '';
   $('claimRow').hidden = !needClaim;
   $('password').placeholder = app.name + ' password';
-  if (!needClaim && !DEMO) client(app).rpc('app_admin_claimed').then(({ data, error }) => {
+  if (!needClaim && !DEMO) client(app).rpc(rpcName(app, 'app_admin_claimed')).then(({ data, error }) => {
     if (!error && data === false && loginApp === app) $('claimRow').hidden = false;
   });
 }
@@ -242,7 +248,7 @@ $('loginForm').onsubmit = async (e) => {
       if (error) throw error;
     }
     if (!$('claimRow').hidden && $('claim').value.trim()) {
-      const { error } = await sb.rpc('claim_app_admin', { code: $('claim').value.trim().toUpperCase() });
+      const { error } = await sb.rpc(rpcName(loginApp, 'claim_app_admin'), { code: $('claim').value.trim().toUpperCase() });
       if (error) throw new Error(error.message === 'wrong code' ? 'That owner code is not right.' : error.message);
     }
     $('password').value = '';
@@ -268,10 +274,10 @@ async function loadApp(app) {
   const sb = client(app);
   const { data } = await sb.auth.getSession();
   if (!data.session) { stats[app.id] = { _state: 'signed-out' }; return 'signed-out'; }
-  const { data: ok, error: e1 } = await sb.rpc('is_app_admin');
+  const { data: ok, error: e1 } = await sb.rpc(rpcName(app, 'is_app_admin'));
   if (e1) { stats[app.id] = { _state: 'error', _msg: e1.message }; return 'error'; }
   if (!ok) { stats[app.id] = { _state: 'not-admin' }; return 'not-admin'; }
-  const { data: st, error } = await sb.rpc('admin_app_stats');
+  const { data: st, error } = await sb.rpc(rpcName(app, 'admin_app_stats'));
   if (error) { stats[app.id] = { _state: 'error', _msg: error.message }; return 'error'; }
   stats[app.id] = st; return 'ok';
 }
@@ -357,7 +363,7 @@ function appCard(app) {
       ${k('This week', fmt(st.wau), pct(st.wau, st.total_users))}
       ${k('This month', fmt(st.mau), pct(st.mau, st.total_users))}
       ${k('New (7 days)', fmt(st.new_7d), 'sign-ups')}
-      ${k('Items saved', fmt(st.total_items), `${fmt(st.push_users)} with alarms`)}
+      ${k(st.items_label || 'Items saved', fmt(st.total_items), `${fmt(st.push_users)} ${st.push_label || 'with alarms'}`)}
     </div></div>
     <div class="side"><div class="sidehead"><h3>${m === 'active' ? 'Active users per day' : 'New sign-ups per day'}</h3>
       <div class="seg"><button data-m="active" aria-pressed="${m === 'active'}">Active</button><button data-m="signups" aria-pressed="${m === 'signups'}">Sign-ups</button></div></div>

@@ -14,11 +14,18 @@ async function loadHub() {
   renderHub();
 }
 
-/* MindVault signs users up in its own project, so its list is merged in here. */
+/* Apps in APPS list their own users, and may also report sign-ups to the hub. One person is shown once per app:
+   the app's own row, with the affiliate and payments the hub knows. */
 function allUsers() {
-  const own = APPS.flatMap(a => (stats[a.id]?.users || []).map(u => (
-    { app: a.id, name: u.name, email: u.email, joined: u.joined, last_active: u.last_active, affiliate: null, paid: 0 })));
-  return own.concat(hub?.users || []).sort((a, b) => new Date(b.last_active || 0) - new Date(a.last_active || 0));
+  const key = (app, email) => app + ' ' + (email || '').toLowerCase();
+  const reported = new Map((hub?.users || []).filter(u => u.email).map(u => [key(u.app, u.email), u]));
+  const own = APPS.flatMap(a => (stats[a.id]?.users || []).map(u => {
+    const h = reported.get(key(a.id, u.email));
+    return { app: a.id, name: u.name, email: u.email, joined: u.joined, last_active: u.last_active, affiliate: h?.affiliate || null, paid: h?.paid || 0 };
+  }));
+  const listed = new Set(own.map(u => key(u.app, u.email)));
+  return own.concat((hub?.users || []).filter(u => !u.email || !listed.has(key(u.app, u.email))))
+    .sort((a, b) => new Date(b.last_active || 0) - new Date(a.last_active || 0));
 }
 
 function renderHub() {

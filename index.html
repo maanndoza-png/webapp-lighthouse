@@ -116,6 +116,18 @@
   .primary { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 11px; font: inherit; font-weight: 600; cursor: pointer; }
   .err { color: var(--bad); font-size: 13px; min-height: 18px; margin: 0; }
   .lock { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--text-secondary); margin-top: 14px; }
+  nav.tabs { margin-bottom: 14px; }
+  .row { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .row .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .row .end { text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+  .row small { display: block; color: var(--text-secondary); font-size: 12px; }
+  .row .end button { margin-top: 6px; }
+  .stack { display: grid; gap: 12px; }
+  .appform { display: grid; gap: 8px; margin-bottom: 12px; }
+  .appform label { font-size: 12px; color: var(--text-secondary); display: grid; gap: 4px; }
+  .appform code { overflow-wrap: anywhere; font-size: 12px; }
+  select { font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text-primary); }
+  input[type=url], input[type=number] { font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text-primary); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -150,6 +162,16 @@
       <button class="ghost" id="signout">Sign out</button>
     </header>
 
+    <nav class="tabs" id="nav">
+      <button class="tab" data-v="home" aria-selected="true">Home</button>
+      <button class="tab" data-v="users">All users</button>
+      <button class="tab" data-v="affiliates">Affiliates</button>
+      <button class="tab" data-v="apps">Apps</button>
+    </nav>
+    <p class="err" id="hubMsg" hidden></p>
+    <div id="views">
+    <div id="v-home">
+    <div class="tiles" id="totals"></div>
     <div id="appList"></div>
 
     <div class="card" id="usersCard">
@@ -178,6 +200,42 @@
           <tbody id="rows"></tbody>
         </table>
       </div>
+    </div>
+    </div>
+
+    <div id="v-users" class="card" hidden>
+      <div class="tablebar">
+        <h2>All users <span class="muted" id="allCount"></span></h2>
+        <select id="appFilter" aria-label="Filter by app"></select>
+        <input type="search" id="allQ" placeholder="Search name, email or code">
+      </div>
+      <div id="allRows"></div>
+    </div>
+
+    <div id="v-affiliates" class="stack" hidden>
+      <div class="card"><h2>Affiliate earnings</h2><p class="hint">Across all apps</p><div id="affRows"></div></div>
+      <div class="card"><h2>Latest activity</h2><p class="hint">From connected apps</p><div id="feed"></div></div>
+    </div>
+
+    <div id="v-apps" hidden>
+      <form id="appForm" class="card appform" hidden>
+        <h2 id="formTitle"></h2>
+        <label>Short id (lowercase, no spaces)<input type="text" name="app_id" pattern="[a-z0-9\-]{2,30}" required></label>
+        <label>Name<input type="text" name="app_name" required></label>
+        <label>Web address<input type="url" name="app_url" placeholder="https://"></label>
+        <label>Affiliate commission (% of every payment)<input type="number" name="app_percent" min="0" max="100" step="0.01" required></label>
+        <label>Signing key (blank keeps the saved one)<input type="text" name="app_secret" autocomplete="off"></label>
+        <button type="button" class="ghost" id="genKey">Make a new key</button>
+        <p class="hint" style="margin:0">The app sends its events to <code id="feedUrl"></code></p>
+        <p class="err" id="formErr"></p>
+        <button class="primary" type="submit">Save app</button>
+        <button type="button" class="ghost" id="cancelApp">Cancel</button>
+      </form>
+      <div class="card">
+        <div class="tablebar"><h2>Your apps</h2><button class="ghost" id="addApp">Add app</button></div>
+        <div id="appRows"></div>
+      </div>
+    </div>
     </div>
   </section>
 </div>
@@ -258,6 +316,7 @@ $('loginForm').onsubmit = async (e) => {
 
 $('signout').onclick = async () => {
   for (const a of APPS) { try { await client(a).auth.signOut(); } catch {} delete stats[a.id]; }
+  hub = null; renderHub();
   showLogin(APPS[0]);
 };
 $('refresh').onclick = () => start();
@@ -292,6 +351,7 @@ function showDash() {
   $('updated').textContent = `Watching ${APPS.length} web app${APPS.length > 1 ? 's' : ''} · updated ` +
     new Date().toLocaleString('en-PH', { ...tz, hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' });
   render();
+  loadHub();
 }
 
 /* ---------- helpers ---------- */
@@ -443,6 +503,9 @@ function demoStats(app) {
   return { generated_at: new Date().toISOString(), total_users: 12, confirmed_users: 11, new_7d: 3, dau: 5, wau: 9, mau: 11, total_items: 242, push_users: 7, daily, users };
 }
 
+</script>
+<script src="hub.js"></script>
+<script>
 start();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

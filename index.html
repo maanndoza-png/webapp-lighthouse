@@ -192,9 +192,9 @@
             <th data-s="status">Status</th>
             <th data-s="last_active">Last active</th>
             <th data-s="active_days_30" class="num">Active days (30d)</th>
-            <th data-s="items" class="num">Items</th>
+            <th data-s="items" class="num" id="itemsHead">Items</th>
             <th data-s="device">Device</th>
-            <th data-s="push">Alarms</th>
+            <th data-s="push" id="pushHead">Alarms</th>
             <th data-s="joined">Joined</th>
           </tr></thead>
           <tbody id="rows"></tbody>
@@ -254,7 +254,7 @@ const APPS = [
   // so it reuses MindVault's URL/key and sets rpcPrefix.
   { id: 'ai-matchmaker', name: 'AI Matchmaker', url: '', icon: '',
     supabaseUrl: 'https://ruzjwnacqewwupohlhmq.supabase.co',
-    supabaseKey: 'sb_publishable_rPW5sFIsVbE5cbed4PGh2g_H9tvB_LD', rpcPrefix: 'am_' },
+    supabaseKey: 'sb_publishable_rPW5sFIsVbE5cbed4PGh2g_H9tvB_LD', rpcPrefix: 'am_', pushHeader: 'Member' },
 ];
 const rpcName = (app, fn) => (app.rpcPrefix || '') + fn;
 
@@ -401,13 +401,19 @@ function render() {
   });
   const st = stats[selected];
   $('usersCard').hidden = !st || !!st._state;
-  if (st && !st._state) { $('usersApp').textContent = APPS.find(a => a.id === selected).name; renderRows(); }
+  if (st && !st._state) {
+    const app = APPS.find(a => a.id === selected);
+    $('usersApp').textContent = app.name;
+    $('itemsHead').textContent = st.items_label || 'Items';
+    $('pushHead').textContent = app.pushHeader || 'Alarms';
+    renderRows();
+  }
 }
 
 function appCard(app) {
   const st = stats[app.id];
   const head = `<div class="apphead"><img class="appicon" src="${esc(app.icon || '')}" alt="" onerror="this.style.visibility='hidden'">
-    <div><h2>${esc(app.name)}</h2><a href="${esc(app.url)}" target="_blank" rel="noopener">${esc(app.url.replace(/^https?:\/\//, ''))} ↗</a></div></div>`;
+    <div><h2>${esc(app.name)}</h2>${app.url ? `<a href="${esc(app.url)}" target="_blank" rel="noopener">${esc(app.url.replace(/^https?:\/\//, ''))} ↗</a>` : ''}</div></div>`;
   if (!st || st._state) {
     const msg = !st ? 'Loading…' : st._state === 'signed-out' ? 'Sign in to this app to see its numbers.'
       : st._state === 'not-admin' ? 'This account is not the owner yet.' : 'Could not load: ' + esc(st._msg);
@@ -506,7 +512,8 @@ function demoStats(app) {
     const d = new Date(now - (29 - i) * 24 * H);
     return { day: d.toLocaleDateString('en-CA', tz), active: Math.max(1, Math.round(3 + i * 0.22 + Math.sin(i / 1.6) * 1.6)), signups: [0, 1, 0, 0, 2, 0, 1][i % 7] };
   });
-  return { generated_at: new Date().toISOString(), total_users: 12, confirmed_users: 11, new_7d: 3, dau: 5, wau: 9, mau: 11, total_items: 242, push_users: 7, daily, users };
+  return { generated_at: new Date().toISOString(), total_users: 12, confirmed_users: 11, new_7d: 3, dau: 5, wau: 9, mau: 11, total_items: 242, push_users: 7, daily, users,
+    ...(app.rpcPrefix === 'am_' && { items_label: 'Projects made', push_label: 'active members' }) };
 }
 
 </script>

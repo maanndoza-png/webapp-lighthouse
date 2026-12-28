@@ -5,6 +5,7 @@ No build step: plain HTML served by GitHub Pages. Add it to your phone's Home Sc
 
 - Sign in with your app account. Stats come from Supabase RPC `admin_app_stats()`, which only answers the owner account.
 - Add another app: add an entry to `APPS` at the top of the script in `index.html` (publishable key only, never a secret key) and run the same admin SQL in that app's Supabase project.
+  If the app shares a Supabase project with another app, give its admin functions a prefix and set `rpcPrefix` (AI Matchmaker uses `am_`).
 - `?demo` in the URL shows sample data.
 
 ## Hub: all apps, users and affiliates

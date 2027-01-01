@@ -2,6 +2,7 @@
    Uses $, esc, ago, tz, client, APPS and DEMO from index.html, and day from hub.js. */
 const RSVP_API = 'https://wqngwiagcoehytfbexil.supabase.co/functions/v1/lh-rsvps';
 const RSVP_EVENTS = { 'eastwood-2027-01-09': 'Eastwood City Founders Meetup · Sat, Jan 9, 10:00 AM' };
+const RSVP_PAGE = 'https://eastwood-meetup.maann-booking.pages.dev/eastwood';
 const RSVP_CAP = 15;
 let rsvps = null, rsvpError = '';
 
@@ -37,18 +38,30 @@ function renderRsvps() {
       ${RSVP_EVENTS[r.event] && Object.keys(RSVP_EVENTS).length === 1 ? '' : `<small>${esc(RSVP_EVENTS[r.event] || r.event)}</small>`}</div>
     <div class="end">${ago(r.created_at)}<small>${esc(r.ref)}</small></div>
   </div>`;
-  const group = (name, status, cap) => {
+  const searching = !!$('rsvpQ').value.trim();
+  const group = (name, status, cap, empty) => {
     const rows = list.filter(r => (r.status || 'confirmed') === status);
-    return rows.length ? `<div class="tablebar"><h3>${name} <span class="muted">(${rows.length}${cap})</span></h3>
-      <button class="ghost" data-copy="${status}">Copy emails</button></div>` + rows.map(row).join('') : '';
+    return `<div class="tablebar rsvpgroup"><h3>${name} <span class="muted">(${rows.length}${cap})</span></h3>
+      ${rows.length ? `<button class="ghost" data-copy="${status}">Copy emails</button>` : ''}</div>` +
+      (rows.map(row).join('') || `<div class="empty">${searching ? 'No match here.' : empty}</div>`);
   };
   // Waitlist is oldest first, so the next person in line is on top.
   list.sort((a, b) => a.status === 'waitlist' && b.status === 'waitlist' ? a.created_at.localeCompare(b.created_at) : 0);
-  $('rsvpRows').innerHTML = group('Confirmed', 'confirmed', $('rsvpQ').value.trim() ? '' : ' of ' + RSVP_CAP) + group('Waitlist', 'waitlist', '') || (rsvpError ? '' : `<div class="empty">${!rsvps ? 'Loading…' : rsvps.length ? 'No RSVPs match.' : 'No RSVPs yet. They show up here as soon as someone signs up.'}</div>`);
+  $('rsvpRows').innerHTML = !rsvps ? (rsvpError ? '' : '<div class="empty">Loading…</div>')
+    : group('Confirmed', 'confirmed', searching ? '' : ' of ' + RSVP_CAP, 'No RSVPs yet. They show up here as soon as someone signs up.')
+      + group('Waitlist', 'waitlist', '', `Nobody is waiting. People can join once all ${RSVP_CAP} seats are taken.`);
 }
 
 $('rsvpHint').textContent = Object.values(RSVP_EVENTS).join(', ');
 $('rsvpQ').oninput = renderRsvps;
+$('rsvpPage').href = RSVP_PAGE;
+$('rsvpPage').textContent = RSVP_PAGE.replace('https://', '') + ' ↗';
+$('copyPage').onclick = async () => {
+  const b = $('copyPage');
+  try { await navigator.clipboard.writeText(RSVP_PAGE); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Could not copy'; }
+  setTimeout(() => b.textContent = 'Copy link', 1500);
+};
 $('rsvpRows').onclick = async e => {
   const b = e.target.closest('[data-copy]');
   if (!b) return;

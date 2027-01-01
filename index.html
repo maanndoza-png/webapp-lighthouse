@@ -123,6 +123,9 @@
   .row small { display: block; color: var(--text-secondary); font-size: 12px; }
   .row .end button { margin-top: 6px; }
   .row a { color: var(--accent); }
+  .rsvppage { align-items: center; }
+  .rsvpgroup { border-top: 1px solid var(--line); padding-top: 14px; margin-bottom: 4px; }
+  .rsvpgroup h3 { flex: 1; margin: 0; font-size: 15px; }
   .stack { display: grid; gap: 12px; }
   .appform { display: grid; gap: 8px; margin-bottom: 12px; }
   .appform label { font-size: 12px; color: var(--text-secondary); display: grid; gap: 4px; }
@@ -211,6 +214,10 @@
         <input type="search" id="rsvpQ" placeholder="Search name, email or mobile">
       </div>
       <p class="hint" id="rsvpHint"></p>
+      <div class="row rsvppage">
+        <div class="grow"><small>Landing page</small><a id="rsvpPage" target="_blank" rel="noopener"></a></div>
+        <button class="ghost" id="copyPage">Copy link</button>
+      </div>
       <p class="err" id="rsvpErr" hidden></p>
       <div id="rsvpRows"></div>
     </div>

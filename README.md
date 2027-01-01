@@ -30,4 +30,5 @@ A user's first affiliate keeps them. Commission is the app's percent unless the 
 The **RSVPs** tab lists who signed up on the meetup page, from table `meetup_rsvps` in the Booking App Supabase project.
 It reads them through `supabase/functions/lh-rsvps`, deployed **in Booking App** with JWT verification **off**. That function
 asks MindVault whether the signed-in account is the owner before it returns anything.
+Confirmed and waitlist are shown apart, each with its own Copy emails button. The cap itself lives in the sign-up page's function (maann-booking).
 For a new event, add its id and name to `RSVP_EVENTS` in `rsvps.js`.

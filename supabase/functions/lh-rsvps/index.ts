@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
 
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     const { data, error } = await db.from("meetup_rsvps")
-      .select("created_at, event, ref, full_name, email, mobile, business").order("created_at", { ascending: false }).limit(1000);
+      .select("created_at, event, ref, full_name, email, mobile, business, status").order("created_at", { ascending: false }).limit(1000);
     if (error) throw error;
     return json({ rsvps: data });
   } catch (e) { console.error(e); return json({ error: "Could not load the RSVPs." }, 500); }

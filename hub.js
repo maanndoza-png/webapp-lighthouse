@@ -31,7 +31,7 @@ function allUsers() {
 function renderHub() {
   if (!$('views')) return;
   $('nav').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
-  ['home', 'users', 'affiliates', 'apps'].forEach(v => $('v-' + v).hidden = v !== view);
+  ['home', 'rsvps', 'users', 'affiliates', 'apps'].forEach(v => $('v-' + v).hidden = v !== view);
   const users = allUsers(), affs = hub?.affiliates || [], sum = (list, k) => list.reduce((t, x) => t + Number(x[k] || 0), 0);
   const month = Date.now() - 30 * 864e5;
   const tile = (label, num, sub) => `<div class="card tile"><div class="label">${label}</div><div class="num">${num}</div><div class="sub">${sub}</div></div>`;

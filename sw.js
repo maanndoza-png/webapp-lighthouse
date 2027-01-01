@@ -1,6 +1,6 @@
 /* Webapp Lighthouse service worker: installable + offline shell. Stats are never cached. */
-const CACHE = 'lighthouse-v4';
-const SHELL = ['./', './index.html', './hub.js', './manifest.json', './icon.png', './icon-192.png', './apple-touch-icon.png'];
+const CACHE = 'lighthouse-v5';
+const SHELL = ['./', './index.html', './hub.js', './rsvps.js', './manifest.json', './icon.png', './icon-192.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

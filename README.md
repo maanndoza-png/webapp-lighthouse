@@ -24,3 +24,10 @@ Types: `affiliate.created` (`code`, `name`), `user.signed_up`, `user.active`, `p
 The cafe POS events (`cafe.created`, `subscription.paid`, ...) are understood as they are.
 A user's first affiliate keeps them. Commission is the app's percent unless the event sends `commission`.
 **Mark paid** only records a payout; it does not send money.
+
+## RSVPs
+
+The **RSVPs** tab lists who signed up on the meetup page, from table `meetup_rsvps` in the Booking App Supabase project.
+It reads them through `supabase/functions/lh-rsvps`, deployed **in Booking App** with JWT verification **off**. That function
+asks MindVault whether the signed-in account is the owner before it returns anything.
+For a new event, add its id and name to `RSVP_EVENTS` in `rsvps.js`.

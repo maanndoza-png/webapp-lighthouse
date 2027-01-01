@@ -122,6 +122,7 @@
   .row .end { text-align: right; flex: none; font-variant-numeric: tabular-nums; }
   .row small { display: block; color: var(--text-secondary); font-size: 12px; }
   .row .end button { margin-top: 6px; }
+  .row a { color: var(--accent); }
   .stack { display: grid; gap: 12px; }
   .appform { display: grid; gap: 8px; margin-bottom: 12px; }
   .appform label { font-size: 12px; color: var(--text-secondary); display: grid; gap: 4px; }
@@ -164,6 +165,7 @@
 
     <nav class="tabs" id="nav">
       <button class="tab" data-v="home" aria-selected="true">Home</button>
+      <button class="tab" data-v="rsvps" id="rsvpTab">RSVPs</button>
       <button class="tab" data-v="users">All users</button>
       <button class="tab" data-v="affiliates">Affiliates</button>
       <button class="tab" data-v="apps">Apps</button>
@@ -201,6 +203,17 @@
         </table>
       </div>
     </div>
+    </div>
+
+    <div id="v-rsvps" class="card" hidden>
+      <div class="tablebar">
+        <h2>RSVPs <span class="muted" id="rsvpCount"></span></h2>
+        <button class="ghost" id="copyEmails" hidden>Copy emails</button>
+        <input type="search" id="rsvpQ" placeholder="Search name, email or mobile">
+      </div>
+      <p class="hint" id="rsvpHint"></p>
+      <p class="err" id="rsvpErr" hidden></p>
+      <div id="rsvpRows"></div>
     </div>
 
     <div id="v-users" class="card" hidden>
@@ -316,7 +329,7 @@ $('loginForm').onsubmit = async (e) => {
 
 $('signout').onclick = async () => {
   for (const a of APPS) { try { await client(a).auth.signOut(); } catch {} delete stats[a.id]; }
-  hub = null; renderHub();
+  hub = null; renderHub(); clearRsvps();
   showLogin(APPS[0]);
 };
 $('refresh').onclick = () => start();
@@ -352,6 +365,7 @@ function showDash() {
     new Date().toLocaleString('en-PH', { ...tz, hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' });
   render();
   loadHub();
+  loadRsvps();
 }
 
 /* ---------- helpers ---------- */
@@ -505,6 +519,7 @@ function demoStats(app) {
 
 </script>
 <script src="hub.js"></script>
+<script src="rsvps.js"></script>
 <script>
 start();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
